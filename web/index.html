@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explorador de noticias · Relaciones semánticas</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/plotly.min.js"></script>
+  <script src="vendor/cytoscape.min.js"></script>
+</head>
+<body>
+<header class="cabecera">
+  <div>
+    <h1>Explorador de noticias</h1>
+    <p>Similitud semántica, agrupamiento y relaciones entre noticias en español</p>
+  </div>
+  <div id="estado" class="estado">Conectando…</div>
+</header>
+
+<nav class="pestanas" role="tablist">
+  <button class="pestana activa" data-seccion="busqueda">Búsqueda</button>
+  <button class="pestana" data-seccion="agrupamientos">Agrupamientos</button>
+  <button class="pestana" data-seccion="red">Red</button>
+  <button class="pestana" data-seccion="terminos">Términos y palabras</button>
+</nav>
+
+<main>
+  <!-- ============================================================ -->
+  <section id="busqueda" class="seccion activa">
+    <div class="panel consulta">
+      <div class="consulta-texto">
+        <label for="texto-busqueda">Título o contenido de una noticia</label>
+        <textarea id="texto-busqueda" rows="4" placeholder="Escribe o pega el título o el texto de una noticia…">El Gobierno aprueba los presupuestos y sube las pensiones</textarea>
+        <div class="o-bien">o elige una noticia del corpus</div>
+        <div id="selector-busqueda"></div>
+      </div>
+      <div class="consulta-opciones">
+        <label>Noticias a recuperar (N)
+          <input id="n-busqueda" type="number" min="1" max="50" value="5"></label>
+        <label>Métrica de similitud
+          <select id="metrica-busqueda">
+            <option value="coseno">Coseno</option>
+            <option value="euclidiana">Euclidiana (1/(1+d))</option>
+            <option value="producto_punto">Producto punto</option>
+          </select></label>
+        <label>Representación
+          <select id="repr-busqueda">
+            <option value="embeddings">Embeddings (Sentence Transformers)</option>
+            <option value="tfidf">TF-IDF (línea base léxica)</option>
+            <option value="word2vec">Word2Vec (promedio)</option>
+          </select></label>
+        <button id="btn-buscar" class="primario">Buscar noticias similares</button>
+      </div>
+    </div>
+    <div id="aviso-busqueda" class="aviso oculto"></div>
+    <div class="columnas">
+      <div>
+        <h2>A. Similitud basada en títulos</h2>
+        <p class="nota" id="nota-titulos">Compara la consulta solo con los títulos almacenados.</p>
+        <div id="resultados-titulos" class="resultados"></div>
+      </div>
+      <div>
+        <h2>B. Similitud basada en contenidos</h2>
+        <p class="nota" id="nota-contenidos">Compara la consulta con el texto completo de las noticias.</p>
+        <div id="resultados-contenido" class="resultados"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="agrupamientos" class="seccion">
+    <div class="panel barra">
+      <label>Algoritmo
+        <select id="alg-cluster">
+          <option value="kmeans">K-means</option>
+          <option value="jerarquico">Jerárquico aglomerativo</option>
+        </select></label>
+      <label>Embeddings de
+        <select id="repr-cluster">
+          <option value="contenido">Contenido</option>
+          <option value="titulos">Títulos</option>
+        </select></label>
+      <label>Noticias cercanas
+        <input id="n-cluster" type="number" min="1" max="50" value="10"></label>
+      <div class="crece">
+        <label>Noticia a ubicar (texto nuevo o del corpus)</label>
+        <div class="fila">
+          <input id="texto-cluster" type="text" placeholder="Escribe un texto y pulsa Ubicar, o elige una noticia →">
+          <button id="btn-ubicar" class="primario">Ubicar</button>
+        </div>
+      </div>
+      <div class="selector-ancho"><label>Noticia del corpus</label><div id="selector-cluster"></div></div>
+    </div>
+    <div id="metricas-cluster" class="metricas"></div>
+    <div class="graficas">
+      <div class="tarjeta-grafica">
+        <h3>Gráfica 1 · Agrupamiento automático</h3>
+        <div id="grafica-grupos" class="grafica"></div>
+      </div>
+      <div class="tarjeta-grafica">
+        <h3>Gráfica 2 · Categorías originales</h3>
+        <div id="grafica-categorias" class="grafica"></div>
+      </div>
+    </div>
+    <div class="columnas columnas-ajuste">
+      <div class="panel">
+        <h3>Noticia seleccionada</h3>
+        <div id="detalle-cluster" class="detalle vacio">Haz clic en un punto de cualquiera de las gráficas para ver sus metadatos.</div>
+      </div>
+      <div class="panel">
+        <h3>Resumen de grupos</h3>
+        <div id="tabla-grupos"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="red" class="seccion">
+    <div class="red-layout">
+      <aside class="panel red-controles">
+        <h3>Nodo inicial</h3>
+        <div id="selector-red"></div>
+        <div class="o-bien">o un texto libre</div>
+        <textarea id="texto-red" rows="3" placeholder="Texto de una noticia nueva…"></textarea>
+        <label>Noticias por expansión (N)
+          <input id="n-red" type="number" min="1" max="30" value="5"></label>
+        <label>Umbral de similitud: <strong id="umbral-valor">0.50</strong>
+          <input id="umbral-red" type="range" min="0.2" max="0.95" step="0.01" value="0.5"></label>
+        <label>Embeddings de
+          <select id="repr-red">
+            <option value="contenido">Contenido</option>
+            <option value="titulos">Títulos</option>
+          </select></label>
+        <label class="check"><input id="auto-expandir" type="checkbox" checked> Expandir al seleccionar un nodo</label>
+        <label class="check"><input id="mostrar-pesos" type="checkbox" checked> Mostrar pesos en las aristas</label>
+        <button id="btn-red-iniciar" class="primario">Iniciar red</button>
+        <div class="fila botones">
+          <button id="btn-red-layout">Reorganizar</button>
+          <button id="btn-red-ajustar">Ajustar vista</button>
+          <button id="btn-red-limpiar">Limpiar</button>
+        </div>
+        <div id="red-estadisticas" class="nota"></div>
+        <div id="leyenda-red" class="leyenda"></div>
+      </aside>
+      <div class="red-lienzo-contenedor">
+        <div id="red-lienzo"></div>
+        <div id="red-tooltip" class="tooltip oculto"></div>
+        <div id="red-vacia" class="red-vacia">Elige una noticia o escribe un texto y pulsa <b>Iniciar red</b>.<br>Después, haz clic en cualquier nodo para agregar sus noticias más similares.</div>
+      </div>
+      <aside class="panel red-detalle">
+        <h3>Detalle del nodo</h3>
+        <div id="detalle-red" class="detalle vacio">Selecciona un nodo.</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="terminos" class="seccion">
+    <div class="columnas">
+      <div class="panel">
+        <h2>Términos representativos por categoría</h2>
+        <div class="fila barra-compacta">
+          <label>Categoría <select id="cat-terminos"></select></label>
+          <label>Método
+            <select id="metodo-terminos">
+              <option value="tfidf">TF-IDF promedio</option>
+              <option value="frecuencia">Frecuencia</option>
+            </select></label>
+          <label>Términos <input id="n-terminos" type="number" min="5" max="60" value="20"></label>
+        </div>
+        <div id="grafica-terminos" class="grafica-terminos"></div>
+        <h3>Nube de palabras</h3>
+        <img id="nube" class="nube" alt="Nube de palabras de la categoría seleccionada">
+      </div>
+      <div class="panel">
+        <h2>Embeddings de palabras (Word2Vec)</h2>
+        <div class="fila barra-compacta">
+          <label class="crece">Palabra <input id="palabra" type="text" value="gobierno"></label>
+          <label>N <input id="n-palabras" type="number" min="1" max="50" value="12"></label>
+          <button id="btn-palabra" class="primario">Consultar</button>
+        </div>
+        <div id="aviso-palabra" class="aviso oculto"></div>
+        <div id="grafica-palabras" class="grafica-terminos"></div>
+        <h3>Vector de la palabra</h3>
+        <div id="grafica-vector" class="grafica-vector"></div>
+        <details>
+          <summary>Ver valores del vector</summary>
+          <pre id="vector-texto" class="vector"></pre>
+        </details>
+        <h3>Similitud entre dos palabras</h3>
+        <div class="fila barra-compacta">
+          <input id="palabra-a" type="text" value="cataluña">
+          <input id="palabra-b" type="text" value="generalitat">
+          <button id="btn-sim-palabras">Calcular</button>
+          <span id="sim-palabras" class="resultado-sim"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><a id="enlace-docs" href="/docs" target="_blank">Documentación de la API</a> · Datos: MLSUM-es (El País, 2010–2019)</footer>
+<script src="app.js"></script>
+</body>
+</html>

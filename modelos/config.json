@@ -1,0 +1,35 @@
+{
+  "modelo_embeddings": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "usa_transformer": true,
+  "dimension_embeddings": 384,
+  "palabras_por_fragmento": 100,
+  "max_fragmentos": 8,
+  "dimension_word2vec": 100,
+  "vocabulario_word2vec": 22201,
+  "k": 5,
+  "categorias": [
+    "Cataluña",
+    "Cultura",
+    "Economía",
+    "Opinión",
+    "Política"
+  ],
+  "colores_categoria": {
+    "Cataluña": "#2a9d8f",
+    "Cultura": "#e9c46a",
+    "Economía": "#457b9d",
+    "Opinión": "#9b5de5",
+    "Política": "#e76f51"
+  },
+  "mapeo_categorias": {
+    "politica actualidad": "Política",
+    "economia actualidad": "Economía",
+    "cultura actualidad": "Cultura",
+    "ccaa catalunya": "Cataluña",
+    "elpais opinion": "Opinión"
+  },
+  "umbral_evento": 0.8254,
+  "umbral_grafo_sugerido": 0.67,
+  "num_noticias": 1499,
+  "generado": "2026-12-10T16:15:17"
+}
